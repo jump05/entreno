@@ -7,8 +7,14 @@
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1014" media="(prefers-color-scheme: dark)">
 <title>Entreno</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entreno">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   --bg:#f4f5f7; --surface:#ffffff; --surface2:#eceff3; --text:#14181f; --muted:#586170; --border:#d6dbe2;
@@ -26,8 +32,9 @@
   }
 }
 *{box-sizing:border-box}
-html{scroll-padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom,0px))}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+html{scroll-padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom,0px));touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,[data-act],nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{overscroll-behavior-y:contain;margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
 h1,h2,h3{margin:0;text-wrap:balance}
 h1{font-size:1.5rem;font-weight:600}
 h2{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -303,6 +310,8 @@ function ask(msg,ok='Aceptar'){
 
 /* ---------- audio / vibración / pantalla ---------- */
 let actx=null;
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function audioInit(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function alarm(){
   try{navigator.vibrate&&navigator.vibrate([220,110,220,110,320])}catch(e){}
@@ -363,11 +372,13 @@ function viewHoy(){
       <button class="btn sm ghost" data-act="skip" data-d="${d}" title="Marcar como descanso justificado">Justificar</button></div>`}).join('')}</div>`:'';
   const others=`<div class="card"><div class="head"><h2>Entrenar otra rutina</h2></div><div class="row wrap" style="margin-top:8px">
     ${S.routines.map(x=>`<button class="btn sm" data-act="start" data-r="${x.id}">${esc(x.name)}</button>`).join('')||'<span class="empty">Crea una rutina en la pestaña Rutinas.</span>'}</div></div>`;
+  const stale=S.sessions.length>=3&&(!S.lastBackup||(parse(t)-parse(S.lastBackup))/864e5>=14);
+  const nudge=stale?`<div class="card row between wrap" style="border-color:var(--warn)"><p class="small grow">Hace tiempo que no respaldas tus entrenos. Si borras los datos del navegador se pierden.</p><button class="btn sm" data-act="tab" data-t="mas">Ir a respaldo</button></div>`:'';
   return `<div class="narrow stack">
     <div><p class="muted small">${DAYS_L[dow(t)]} ${parse(t).getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parse(t).getMonth()]}</p><h1>Entreno</h1></div>
     ${main}
     <div class="card"><div class="head"><h2>Esta semana</h2></div><div style="margin-top:8px">${weekStrip()}</div></div>
-    ${pend}${others}</div>`;
+    ${pend}${others}${nudge}</div>`;
 }
 
 /* ----- dashboard ----- */
@@ -497,6 +508,7 @@ function editHtml(){
 function openEdit(r){ui.edit=r;$('#editBody').innerHTML=editHtml();const d=$('#edit');if(!d.open)d.showModal()}
 
 /* ----- más ----- */
+const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['{}'],'a.json',{type:'application/json'})]}))}catch(e){return false}})();
 function viewMas(){
   const ss=[...S.sessions].sort((a,b)=>b.start-a.start).slice(0,40);
   return `<div class="stack"><h1>Más</h1><div class="grid2">
@@ -506,7 +518,8 @@ function viewMas(){
       <p class="muted small">Los días programados anteriores a esa fecha no cuentan como fallados.</p></div>
     <div class="card stack"><h2>Respaldo</h2>
       <p class="muted small">Tus datos viven en este dispositivo. Exporta un respaldo de vez en cuando, o para pasarlos a otro teléfono.</p>
-      <div class="row wrap"><button class="btn" data-act="export">Exportar JSON</button><button class="btn" data-act="import">Importar</button><button class="btn danger ghost" data-act="reset">Borrar todo</button></div></div>
+      <p class="small">${S.lastBackup?`Último respaldo: <b>${fmtD(S.lastBackup)}</b>`:'<span class="warn">Aún no has hecho ningún respaldo.</span>'}</p>
+      <div class="row wrap">${canShare?'<button class="btn primary" data-act="share">Compartir respaldo</button>':''}<button class="btn" data-act="export">Exportar JSON</button><button class="btn" data-act="import">Importar</button><button class="btn danger ghost" data-act="reset">Borrar todo</button></div></div>
     <div class="card span2"><div class="head"><h2>Historial</h2><span class="muted small">${S.sessions.length} entrenos</span></div>
       ${ss.length?ss.map(s=>`<div class="item"><div class="grow"><b>${esc(s.name)}</b> <span class="muted small">${fmtD(s.date)}${s.coversDate?' · recupera '+fmtShort(s.coversDate):''}</span>
         <div class="muted small num">${fmtN(mOf(s,'volume'))} kg · ${mOf(s,'sets')} series · ${mOf(s,'reps')} reps · ${dur(s.end-s.start)}</div></div>
@@ -621,14 +634,14 @@ document.addEventListener('click',async ev=>{
     case 'wk-back':ui.workout=false;ui.tab='hoy';render();break;
     case 'wk-finish':await finishWorkout();break;
     case 'sel':A.cur=+d.i;saveActive();ui.scrollCur=true;render();break;
-    case 'rep+':cur.draft++;saveActive();render(true);break;
-    case 'rep-':cur.draft=Math.max(0,cur.draft-1);saveActive();render(true);break;
+    case 'rep+':cur.draft++;buzz(12);saveActive();render(true);break;
+    case 'rep-':cur.draft=Math.max(0,cur.draft-1);buzz(8);saveActive();render(true);break;
     case 'rep=':cur.draft=cur.tMax;saveActive();render(true);break;
     case 'w+':cur.weight=Math.round((cur.weight+S.settings.step)*100)/100;saveActive();render(true);break;
     case 'w-':cur.weight=Math.max(0,Math.round((cur.weight-S.settings.step)*100)/100);saveActive();render(true);break;
     case 'setdone':
       if(cur.draft<1)break;
-      cur.sets.push({reps:cur.draft,weight:cur.weight});cur.draft=0;
+      cur.sets.push({reps:cur.draft,weight:cur.weight});cur.draft=0;buzz(45);
       if(cur.sets.length>=cur.tSets){cur.done=true;startRest(cur);if(A.exercises.some(x=>!x.done))goNext()}
       else startRest(cur);
       saveActive();render(true);if(ui.scrollCur){ui.scrollCur=false;$('#cur')?.scrollIntoView({block:'start',behavior:'smooth'})}break;
@@ -662,7 +675,12 @@ document.addEventListener('click',async ev=>{
         const id=ui.edit.id;S.routines=S.routines.filter(r=>r.id!==id);Object.keys(S.schedule).forEach(k=>{if(S.schedule[k]===id)delete S.schedule[k]});
         save();$('#edit').close();render(true)}break;
     case 's-del':if(await ask('¿Eliminar este entrenamiento del historial?','Eliminar')){S.sessions=S.sessions.filter(s=>s.id!==d.id);save();render(true)}break;
-    case 'export':download(`entreno-${today()}.json`,JSON.stringify(S));toast('Respaldo descargado');break;
+    case 'export':S.lastBackup=today();save();download(`entreno-${today()}.json`,JSON.stringify(S));toast('Respaldo descargado');break;
+    case 'share':{
+      S.lastBackup=today();save();
+      const f=new File([JSON.stringify(S)],`entreno-${today()}.json`,{type:'application/json'});
+      try{await navigator.share({files:[f],title:'Respaldo Entreno'});toast('Respaldo compartido')}catch(e){if(e.name!=='AbortError')toast('No pude compartir; usa Exportar')}
+      render(true);break}
     case 'import':$('#imp').click();break;
     case 'reset':if(await ask('Se borrarán rutinas, historial y ajustes de este dispositivo. ¿Seguro?','Borrar todo')){S=seed();A=null;saveActive();save();render()}break;
   }
