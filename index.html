@@ -239,20 +239,21 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 /* ---------- estado ---------- */
 function seed(){
   const mk=(name,muscle,sets,reps,repsMax,rest)=>({id:uid(),name,muscle,sets,reps,repsMax,weight:0,rest});
-  const A={id:uid(),name:'Lunes · Pecho, hombros y tríceps',exercises:[
+  const A={id:uid(),name:'Pecho',exercises:[
     mk('Press con mancuernas','Pecho',2,10,12,90),mk('Flexiones','Pecho',2,8,12,60),
     mk('Elevaciones laterales','Hombros',2,12,15,60),mk('Press militar','Hombros',2,10,12,90),mk('Extensión de tríceps','Tríceps',2,10,12,60)]};
-  const B={id:uid(),name:'Miércoles · Espalda, bíceps y antebrazos',exercises:[
+  const B={id:uid(),name:'Espalda',exercises:[
     mk('Remo inclinado con mancuernas','Espalda',2,10,12,90),mk('Pull over','Espalda',2,10,12,60),
     mk('Curl con mancuernas','Bíceps',2,10,12,60),mk('Curl martillo','Bíceps',2,10,12,60),
     mk('Curl pronado de muñeca','Antebrazos',2,12,15,45),mk('Curl supinado de muñeca','Antebrazos',2,12,15,45)]};
-  const C={id:uid(),name:'Viernes · Piernas y abdomen',exercises:[
+  const C={id:uid(),name:'Piernas',exercises:[
     mk('Sentadilla con mancuerna','Piernas',2,12,15,90),mk('Peso muerto rumano','Isquiotibiales',2,10,12,90),
     mk('Elevación de pantorrillas de pie','Pantorrillas',2,15,20,45),mk('Abdominales','Abdomen',2,15,20,45)]};
   return {v:1,startDate:today(),routines:[A,B,C],schedule:{0:A.id,2:B.id,4:C.id},sessions:[],skips:{},
           settings:{step:2.5,metric:'volume'}};
 }
-function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1)return r}catch(e){}return seed()}
+const OLD_NAMES={'Lunes · Pecho, hombros y tríceps':'Pecho','Miércoles · Espalda, bíceps y antebrazos':'Espalda','Viernes · Piernas y abdomen':'Piernas'};
+function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1){r.routines.forEach(x=>{if(OLD_NAMES[x.name])x.name=OLD_NAMES[x.name]});return r}}catch(e){}return seed()}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('No pude guardar los datos (almacenamiento bloqueado)')}}
 function loadActive(){try{return JSON.parse(localStorage.getItem(LSA))||null}catch(e){return null}}
 function saveActive(){try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}}
