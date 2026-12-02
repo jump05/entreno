@@ -278,9 +278,68 @@ function seed(){
 }
 const OLD_NAMES={'Lunes · Pecho, hombros y tríceps':'Pecho','Miércoles · Espalda, bíceps y antebrazos':'Espalda','Viernes · Piernas y abdomen':'Piernas'};
 function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1){r.routines.forEach(x=>{if(OLD_NAMES[x.name])x.name=OLD_NAMES[x.name]});r.settings=Object.assign({step:2.5,metric:'volume',setSec:40},r.settings);r.skips=r.skips||{};return r}}catch(e){}return seed()}
-function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('No pude guardar los datos (almacenamiento bloqueado)')}}
+function save(noSync){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('No pude guardar los datos (almacenamiento bloqueado)')}if(!noSync)scheduleSync()}
 function loadActive(){try{return JSON.parse(localStorage.getItem(LSA))||null}catch(e){return null}}
 function saveActive(){try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}}
+/* ---------- nube: Supabase (tabla aislada entreno_registros, solo vía RPC con tu clave) ---------- */
+const SB_URL='https://egzueejxkdjqxoipbdhk.supabase.co', SB_KEY='sb_publishable_JjQquhmup7N2vhFWHhd4tg_FPq05OVn', SYK='entreno.sync.v1';
+let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return {}}})();SY.h=SY.h||{};
+const saveSync=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
+const hsh=o=>{const s=JSON.stringify(o);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+s.length};
+const estadoDoc=()=>({routines:S.routines,schedule:S.schedule,settings:S.settings,skips:S.skips,startDate:S.startDate,lastBackup:S.lastBackup||null});
+const genKey=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(20));return Array.from(b,x=>a[x%32]).join('').match(/.{4}/g).join('-')};
+async function rpcSync(desde,cambios,crear){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/fn_entreno_sync',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({p_clave:SY.clave,p_desde:desde,p_cambios:cambios,p_crear:!!crear})});
+  if(!r.ok)throw new Error(`Sin conexión con la nube (${r.status})`);
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error en la nube');return j;
+}
+function applyRemote(regs){ // aplica lo que cambió en la nube (otro celular/PC)
+  let ch=false;
+  for(const r of regs){
+    if(r.tipo==='estado'){if(r.borrado)continue;const d=r.data||{};
+      if(Array.isArray(d.routines))S.routines=d.routines;S.schedule=d.schedule||{};S.settings=Object.assign({step:2.5,metric:'volume',setSec:40},d.settings);
+      S.skips=d.skips||{};if(d.startDate)S.startDate=d.startDate;if(d.lastBackup)S.lastBackup=d.lastBackup;SY.h.estado=hsh(estadoDoc());ch=true}
+    else{const id=r.id.slice(2),i=S.sessions.findIndex(s=>s.id===id);
+      if(r.borrado){if(i>=0){S.sessions.splice(i,1);ch=true}SY.h[r.id]='x'}
+      else{if(i>=0)S.sessions[i]=r.data;else S.sessions.push(r.data);SY.h[r.id]=hsh(r.data);ch=true}}
+  }
+  if(ch){S.sessions.sort((a,b)=>a.start-b.start);save(true)}
+  return ch;
+}
+let syncing=false,syncAgain=false,syncT=null;
+function scheduleSync(ms=2500){if(!SY.clave)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),ms)}
+async function sync(crear){
+  if(!SY.clave)return false;
+  if(!navigator.onLine){SY.err='Sin internet: se sincroniza al volver la señal';saveSync();refreshSyncUI();return false}
+  if(syncing){syncAgain=true;return false}
+  syncing=true;refreshSyncUI();let ok=false,ch=false;
+  try{
+    if(!SY.desde){ // primera vez en este dispositivo: primero traer la nube (no pisar tus rutinas con las de ejemplo)
+      const j=await rpcSync(null,[],crear);ch=applyRemote(j.registros)||ch;SY.desde=j.ahora;
+    }
+    const recs=[{id:'estado',tipo:'estado',fecha:null,data:estadoDoc()},...S.sessions.map(s=>({id:'s_'+s.id,tipo:'sesion',fecha:s.date,data:s}))];
+    const ids=new Set(recs.map(r=>r.id)), cambios=recs.filter(r=>SY.h[r.id]!==hsh(r.data));
+    Object.keys(SY.h).forEach(id=>{if(!ids.has(id)&&SY.h[id]!=='x')cambios.push({id,tipo:'sesion',fecha:null,data:{},borrado:true})});
+    const desde=new Date(new Date(SY.desde).getTime()-120000).toISOString(); // 2 min de solape por seguridad
+    let j=null;
+    for(let k=0;k<Math.max(1,cambios.length);k+=400){
+      const lote=cambios.slice(k,k+400);j=await rpcSync(desde,lote,crear);
+      lote.forEach(c=>{SY.h[c.id]=c.borrado?'x':hsh(c.data)});
+    }
+    ch=applyRemote(j.registros)||ch;SY.desde=j.ahora;SY.last=Date.now();SY.err=null;ok=true;
+  }catch(e){SY.err=String(e.message||e)}
+  finally{syncing=false;saveSync();
+    if(ch&&!ui.workout&&!$('#edit').open)render(true);else refreshSyncUI();
+    if(syncAgain){syncAgain=false;scheduleSync(300)}}
+  return ok;
+}
+const hhmm=ts=>{const d=new Date(ts);return (iso(d)===today()?'':fmtShort(iso(d))+' ')+d.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})};
+function syncText(){if(!SY.clave)return SY.err?'⚠ '+SY.err:'';if(syncing)return '☁ Sincronizando…';if(SY.err)return '⚠ '+SY.err;return SY.last?'☁ Sincronizado '+hhmm(SY.last):'☁ Conectado'}
+function refreshSyncUI(){document.querySelectorAll('.syncState').forEach(e=>{e.textContent=syncText()})}
+window.addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.clave&&(!SY.last||Date.now()-SY.last>60000))sync()});
+
 let S=load(), A=loadActive();
 const ui={tab:'hoy',workout:false,range:30,edit:null,sel:null};
 if(A)ui.workout=false;
@@ -405,7 +464,7 @@ function viewHoy(){
   const stale=S.sessions.length>=3&&(!S.lastBackup||(parse(t)-parse(S.lastBackup))/864e5>=14);
   const nudge=stale?`<div class="card row between wrap" style="border-color:var(--warn)"><p class="small grow">Hace tiempo que no respaldas tus entrenos. Si borras los datos del navegador se pierden.</p><button class="btn sm" data-act="tab" data-t="mas">Ir a respaldo</button></div>`:'';
   return `<div class="narrow stack">
-    <div><p class="muted small">${DAYS_L[dow(t)]} ${parse(t).getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parse(t).getMonth()]}</p><h1>Entreno</h1></div>
+    <div><p class="muted small">${DAYS_L[dow(t)]} ${parse(t).getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parse(t).getMonth()]}</p><h1>Entreno</h1>${SY.clave?`<p class="small muted syncState">${esc(syncText())}</p>`:''}</div>
     ${main}
     <div class="card"><div class="head"><h2>Esta semana</h2></div><div style="margin-top:8px">${weekStrip()}</div></div>
     ${pend}${others}${nudge}</div>`;
@@ -556,7 +615,18 @@ function openEdit(r){
 const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['{}'],'a.json',{type:'application/json'})]}))}catch(e){return false}})();
 function viewMas(){
   const ss=[...S.sessions].sort((a,b)=>b.start-a.start).slice(0,40);
+  const nube=SY.clave?`<div class="card stack" style="border-color:var(--accent)"><h2>Nube</h2>
+      <p class="small syncState">${esc(syncText())}</p>
+      <p class="muted small">Tus rutinas y entrenos se guardan en la nube y se sincronizan solos (también sin señal: se suben cuando vuelve). Para usarla en otro celular o PC, abre la app ahí y conéctate con tu clave.</p>
+      <div class="row wrap"><button class="btn primary" data-act="sy-now">Sincronizar ahora</button><button class="btn" data-act="sy-show">Ver mi clave</button><button class="btn danger ghost" data-act="sy-off">Desconectar</button></div></div>`
+    :`<div class="card stack" style="border-color:var(--warn)"><h2>Nube</h2>
+      <p class="muted small">Guarda tus entrenos en la nube para no perderlos y usarlos desde cualquier celular o PC.</p>
+      <button class="btn primary" data-act="sy-new">Activar nube (clave nueva)</button>
+      <label class="field">¿Ya la activaste en otro dispositivo? Escribe tu clave<input type="text" id="syKey" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+      <button class="btn" data-act="sy-join">Conectar con mi clave</button>
+      <p class="small bad syncState">${esc(syncText())}</p></div>`;
   return `<div class="stack"><h1>Más</h1><div class="grid2">
+    ${nube}
     <div class="card stack"><h2>Ajustes</h2>
       <label class="field">Contar días fallados desde<input type="date" data-change="start" value="${S.startDate}" max="${today()}"></label>
       <label class="field">Salto de peso (botones − / +)<select data-change="step">${[1,2.5,5].map(v=>`<option value="${v}" ${S.settings.step===v?'selected':''}>${v} kg</option>`).join('')}</select></label>
@@ -740,7 +810,22 @@ document.addEventListener('click',async ev=>{
       try{await navigator.share({files:[f],title:'Respaldo Entreno'});toast('Respaldo compartido')}catch(e){if(e.name!=='AbortError')toast('No pude compartir; usa Exportar')}
       render(true);break}
     case 'import':$('#imp').click();break;
-    case 'reset':if(await ask('Se borrarán rutinas, historial y ajustes de este dispositivo. ¿Seguro?','Borrar todo')){S=seed();A=null;saveActive();save();render()}break;
+    case 'reset':if(await ask('Se borrarán rutinas, historial y ajustes de ESTE dispositivo. La nube no se toca: se desconecta y puedes volver a conectarte con tu clave. ¿Seguro?','Borrar todo')){SY={h:{}};saveSync();S=seed();A=null;saveActive();save();render()}break;
+    case 'sy-new':{
+      const k=genKey();try{await navigator.clipboard.writeText(k)}catch(e){}
+      SY={clave:k,h:{},desde:null};b.disabled=true;
+      if(await sync(true)){render(true);await info(`Nube activada ✓\n\nTu clave es:\n${k}\n\nGuárdala (intenté copiarla al portapapeles). La necesitas para conectar otro celular o PC; si la pierdes no se puede recuperar.`)}
+      else{const e=SY.err;SY={h:{},err:e};saveSync();render(true)}
+      break}
+    case 'sy-join':{
+      const k=($('#syKey').value||'').replace(/\s+/g,'').toUpperCase();if(k.length<12){toast('Escribe la clave completa');break}
+      SY={clave:k,h:{},desde:null};b.disabled=true;
+      if(await sync(false)){render(true);toast('Conectado: tus datos se trajeron de la nube')}
+      else{const e=SY.err;SY={h:{},err:e};saveSync();render(true)}
+      break}
+    case 'sy-now':await sync();break;
+    case 'sy-show':try{await navigator.clipboard.writeText(SY.clave)}catch(e){}await info(`Tu clave de sincronización:\n${SY.clave}\n\n(intenté copiarla al portapapeles)`);break;
+    case 'sy-off':if(await ask('¿Desconectar la nube en este dispositivo? Tus datos quedan en la nube y aquí; para volver a conectar necesitas tu clave.','Desconectar')){SY={h:{}};saveSync();render(true)}break;
   }
 });
 document.addEventListener('change',ev=>{
