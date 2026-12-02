@@ -342,7 +342,7 @@ function weekStrip(){
     const sym={done:'✓',missed:'✕',today:'●',upcoming:'○',rest:'z',off:'–',extra:'+'}[st];
     const lab={done:'Hecho',missed:'Fallado',today:'Hoy',upcoming:'Pendiente',rest:'Descanso',off:'Libre',extra:'Extra'}[st];
     return `<div class="wd ${st}" role="listitem" aria-label="${DAYS_L[i]} ${parse(d).getDate()}: ${lab}${r?' · '+esc(r.name):''}">
-      <span class="l">${DAYS[i]}</span><b>${sym}</b><span class="l">${parse(d).getDate()}</span><div class="r">${r&&d>=S.startDate?esc(r.name):'&nbsp;'}</div></div>`}).join('')}</div>`;
+      <span class="l">${DAYS[i]}</span><b>${sym}</b><span class="l">${parse(d).getDate()}</span><div class="r">${r&&d>=S.startDate?esc(r.name.slice(0,3)):'&nbsp;'}</div></div>`}).join('')}</div>`;
 }
 
 function viewHoy(){
