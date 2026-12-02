@@ -1,5 +1,5 @@
 // Offline-first: abre al instante (gimnasio sin señal) y se actualiza solo cuando hay red.
-const C = 'entreno-v2';
+const C = 'entreno-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)));

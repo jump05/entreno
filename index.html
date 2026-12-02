@@ -188,7 +188,85 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 #toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== look moderno + animaciones ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);--accent2:#0891b2}
+@media (prefers-color-scheme:dark){:root{--accent2:#38bdf8}}
+body{background:radial-gradient(120% 60% at 100% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+.card,.tile{box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.18);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.btn{transition:transform .18s var(--spring),background-color .2s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.95)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 18px -8px var(--accent)}
+.hero{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+.hero::before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%);pointer-events:none;animation:float 7s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(-30px,25px) scale(1.15)}}
+nav#nav{background:color-mix(in srgb,var(--surface) 78%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);view-transition-name:nav}
+nav#nav button svg{transition:transform .3s var(--spring)}
+nav#nav button[aria-current="page"] svg{transform:translateY(-2px) scale(1.12)}
+nav#nav button span{position:relative}
+nav#nav button[aria-current="page"] span::after{content:"";position:absolute;left:50%;bottom:-6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent);animation:pop .35s var(--spring)}
+.syncState::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--accent)}
+.syncState[data-st=busy]::before{animation:pulse 1s ease-in-out infinite}
+.syncState[data-st=err]::before{background:var(--warn)}
+@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes growX{from{transform:scaleX(0)}}
+@keyframes cellIn{from{opacity:0;transform:scale(.4)}}
+@keyframes bumpUp{40%{transform:translateY(-8px) scale(1.12);color:var(--accent)}}
+@keyframes bumpDown{40%{transform:translateY(6px) scale(.92);color:var(--warn)}}
+@keyframes slideUp{from{transform:translateY(110%)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@keyframes hurry{50%{transform:scale(1.12)}}
+@keyframes prog{from{width:var(--from)}}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* entrada de pantalla (solo al cambiar de vista, no en cada refresco) */
+.enter .stack>*,.enter .grid2>*,.enter .tiles>*{animation:rise .5s var(--ease) both}
+.enter .stack>:nth-child(2),.enter .tiles>:nth-child(2),.enter .grid2>:nth-child(2){animation-delay:.05s}
+.enter .stack>:nth-child(3),.enter .tiles>:nth-child(3),.enter .grid2>:nth-child(3){animation-delay:.1s}
+.enter .stack>:nth-child(4),.enter .tiles>:nth-child(4),.enter .grid2>:nth-child(4){animation-delay:.15s}
+.enter .stack>:nth-child(5),.enter .tiles>:nth-child(5),.enter .grid2>:nth-child(5){animation-delay:.2s}
+.enter .stack>:nth-child(n+6),.enter .tiles>:nth-child(n+6),.enter .grid2>:nth-child(n+6){animation-delay:.25s}
+.enter .bar .col{transform-origin:bottom;animation:growY .7s var(--ease) both;animation-delay:calc(.15s + var(--i,0)*.05s)}
+.enter .hb .t i{transform-origin:left;animation:growX .8s var(--ease) both;animation-delay:.25s}
+.enter .cell{animation:cellIn .4s var(--spring) both;animation-delay:calc(.15s + var(--i,0)*.03s)}
+.enter .wd{animation:rise .45s var(--ease) both;animation-delay:calc(.1s + var(--i,0)*.04s)}
+.wd.today{animation:ring 1.8s ease-out infinite}
+.enter .wd.today{animation:rise .45s var(--ease) both,ring 1.8s ease-out .8s infinite;animation-delay:calc(.1s + var(--i,0)*.04s),.8s}
+.progress i{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:prog .5s var(--ease)}
+.progress i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgb(255 255 255/.45),transparent);animation:shine 2.2s ease-in-out infinite}
+.counter .big{transition:color .2s}
+.counter .big .n{display:inline-block}
+.bump-up .n{animation:bumpUp .3s var(--spring)}
+.bump-down .n{animation:bumpDown .3s var(--spring)}
+.dot{transition:background-color .3s}
+.dot.fresh{animation:pop .4s var(--spring)}
+.chip.fresh{animation:pop .4s var(--spring)}
+.excur.fresh{animation:rise .45s var(--ease)}
+.restbar{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--surface) 85%,transparent)}
+.restbar.fresh{animation:slideUp .4s var(--ease)}
+.restbar .t.hurry{animation:hurry .5s ease-in-out infinite}
+.restbar .p i{transition:width .25s linear}
+.done-banner{animation:pop .5s var(--spring)}
+dialog[open]{opacity:1;transform:none;transition:opacity .25s var(--ease),transform .3s var(--spring)}
+@starting-style{dialog[open]{opacity:0;transform:translateY(16px) scale(.96)}}
+dialog[open]::backdrop{background:rgb(0 0 0/.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:background-color .25s}
+@starting-style{dialog[open]::backdrop{background:rgb(0 0 0/0)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+/* cambio de pestaña: deslizamiento según la dirección */
+::view-transition-group(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+@keyframes vtOutL{to{opacity:0;transform:translateX(-40px)}}
+@keyframes vtInR{from{opacity:0;transform:translateX(40px)}}
+@keyframes vtOutR{to{opacity:0;transform:translateX(40px)}}
+@keyframes vtInL{from{opacity:0;transform:translateX(-40px)}}
+html[data-dir=fwd]::view-transition-old(root){animation:vtOutL .28s var(--ease) both}
+html[data-dir=fwd]::view-transition-new(root){animation:vtInR .32s var(--ease) both}
+html[data-dir=back]::view-transition-old(root){animation:vtOutR .28s var(--ease) both}
+html[data-dir=back]::view-transition-new(root){animation:vtInL .32s var(--ease) both}
+@media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -281,16 +359,17 @@ function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1){
 function save(noSync){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('No pude guardar los datos (almacenamiento bloqueado)')}if(!noSync)scheduleSync()}
 function loadActive(){try{return JSON.parse(localStorage.getItem(LSA))||null}catch(e){return null}}
 function saveActive(){try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}}
-/* ---------- nube: Supabase (tabla aislada entreno_registros, solo vía RPC con tu clave) ---------- */
+/* ---------- nube: Supabase (tabla aislada entreno_registros, solo vía RPC). Cuenta única fija: se conecta sola. ---------- */
 const SB_URL='https://egzueejxkdjqxoipbdhk.supabase.co', SB_KEY='sb_publishable_JjQquhmup7N2vhFWHhd4tg_FPq05OVn', SYK='entreno.sync.v1';
+const CUENTA='ENT-5WEUMNLD5LGQ8KJHUTU97ME6TKJM', POLL_MS=8000;
 let SY=(()=>{try{return JSON.parse(localStorage.getItem(SYK))||{}}catch(e){return {}}})();SY.h=SY.h||{};
+if(SY.clave!==CUENTA){if(!SY.clave){SY.desde=null;SY.h={}}SY.clave=CUENTA;SY.err=null}
 const saveSync=()=>{try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}};
 const hsh=o=>{const s=JSON.stringify(o);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+s.length};
 const estadoDoc=()=>({routines:S.routines,schedule:S.schedule,settings:S.settings,skips:S.skips,startDate:S.startDate,lastBackup:S.lastBackup||null});
-const genKey=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(20));return Array.from(b,x=>a[x%32]).join('').match(/.{4}/g).join('-')};
 async function rpcSync(desde,cambios,crear){
   const r=await fetch(SB_URL+'/rest/v1/rpc/fn_entreno_sync',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({p_clave:SY.clave,p_desde:desde,p_cambios:cambios,p_crear:!!crear})});
+    body:JSON.stringify({p_clave:SY.clave,p_desde:desde,p_cambios:cambios,p_crear:true})});
   if(!r.ok)throw new Error(`Sin conexión con la nube (${r.status})`);
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Error en la nube');return j;
 }
@@ -308,10 +387,10 @@ function applyRemote(regs){ // aplica lo que cambió en la nube (otro celular/PC
   return ch;
 }
 let syncing=false,syncAgain=false,syncT=null;
-function scheduleSync(ms=2500){if(!SY.clave)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),ms)}
+function scheduleSync(ms=700){if(!SY.clave)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),ms)}
 async function sync(crear){
   if(!SY.clave)return false;
-  if(!navigator.onLine){SY.err='Sin internet: se sincroniza al volver la señal';saveSync();refreshSyncUI();return false}
+  if(!navigator.onLine){SY.err='Sin internet: se sube al volver la señal';saveSync();refreshSyncUI();return false}
   if(syncing){syncAgain=true;return false}
   syncing=true;refreshSyncUI();let ok=false,ch=false;
   try{
@@ -330,15 +409,17 @@ async function sync(crear){
     ch=applyRemote(j.registros)||ch;SY.desde=j.ahora;SY.last=Date.now();SY.err=null;ok=true;
   }catch(e){SY.err=String(e.message||e)}
   finally{syncing=false;saveSync();
-    if(ch&&!ui.workout&&!$('#edit').open)render(true);else refreshSyncUI();
+    if(ch&&!ui.workout&&!$('#edit').open&&!$('#dlg').open&&!document.activeElement?.matches('input,select'))render(true);else refreshSyncUI();
     if(syncAgain){syncAgain=false;scheduleSync(300)}}
   return ok;
 }
 const hhmm=ts=>{const d=new Date(ts);return (iso(d)===today()?'':fmtShort(iso(d))+' ')+d.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})};
-function syncText(){if(!SY.clave)return SY.err?'⚠ '+SY.err:'';if(syncing)return '☁ Sincronizando…';if(SY.err)return '⚠ '+SY.err;return SY.last?'☁ Sincronizado '+hhmm(SY.last):'☁ Conectado'}
-function refreshSyncUI(){document.querySelectorAll('.syncState').forEach(e=>{e.textContent=syncText()})}
+function syncText(){if(syncing&&!SY.last)return 'Conectando con la nube…';if(SY.err)return SY.err;return SY.last?'En la nube · '+hhmm(SY.last):'Conectando con la nube…'}
+const syncSt=()=>SY.err?'err':syncing?'busy':'ok';
+function refreshSyncUI(){document.querySelectorAll('.syncState').forEach(e=>{e.textContent=syncText();e.dataset.st=syncSt()})}
 window.addEventListener('online',()=>sync());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.clave&&(!SY.last||Date.now()-SY.last>60000))sync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine&&!syncing)sync()},POLL_MS); // casi en tiempo real entre dispositivos
 
 let S=load(), A=loadActive();
 const ui={tab:'hoy',workout:false,range:30,edit:null,sel:null};
@@ -428,7 +509,7 @@ function weekStrip(){
     const d=addDays(ws,i),st=status(d),r=routineFor(d);
     const sym={done:'✓',missed:'✕',today:'●',upcoming:'○',rest:'z',off:'–',extra:'+'}[st];
     const lab={done:'Hecho',missed:'Fallado',today:'Hoy',upcoming:'Pendiente',rest:'Descanso',off:'Libre',extra:'Extra'}[st];
-    return `<div class="wd ${st}" role="listitem" aria-label="${DAYS_L[i]} ${parse(d).getDate()}: ${lab}${r?' · '+esc(r.name):''}">
+    return `<div class="wd ${st}" style="--i:${i}" role="listitem" aria-label="${DAYS_L[i]} ${parse(d).getDate()}: ${lab}${r?' · '+esc(r.name):''}">
       <span class="l">${DAYS[i]}</span><b>${sym}</b><span class="l">${parse(d).getDate()}</span><div class="r">${r&&d>=S.startDate?esc(r.name.slice(0,3)):'&nbsp;'}</div></div>`}).join('')}</div>`;
 }
 
@@ -437,13 +518,13 @@ function viewHoy(){
   let main='';
   if(A){
     const sets=A.exercises.reduce((n,e)=>n+e.sets.length,0);
-    main=`<div class="card stack" style="border-color:var(--accent)">
+    main=`<div class="card stack hero">
       <div class="row between"><h2>Entrenamiento en curso</h2><span class="pill ok num" id="elapsed2">${dur(Date.now()-A.start)}</span></div>
       <div><h3>${esc(A.name)}${A.coversDate?` <span class="pill">recupera ${fmtD(A.coversDate)}</span>`:''}</h3><p class="muted small">${sets} series registradas</p></div>
       <button class="btn primary block" data-act="wk-open">Continuar</button></div>`;
   }else if(r&&st!=='off'&&t>=S.startDate&&st!=='done'){
     const ns=r.exercises.reduce((n,e)=>n+e.sets,0);
-    main=`<div class="card stack"><div class="row between"><h2>Toca hoy</h2>${st==='rest'?'<span class="pill">justificado</span>':''}</div>
+    main=`<div class="card stack hero"><div class="row between"><h2>Toca hoy</h2>${st==='rest'?'<span class="pill">justificado</span>':''}</div>
       <div><h3 style="font-size:1.4rem">${esc(r.name)}</h3><p class="muted small">${r.exercises.length} ejercicios · ${ns} series · ~${fmtMin(estSec(r.exercises))} estimados</p></div>
       <ul class="muted small" style="margin:0;padding-left:18px">${r.exercises.map(e=>`<li>${esc(e.name)} — ${e.sets}×${repLbl(e.reps,e.repsMax)}</li>`).join('')}</ul>
       <button class="btn primary block" data-act="start" data-r="${r.id}" style="min-height:56px;font-size:1.1rem">Empezar rutina</button></div>`;
@@ -461,10 +542,10 @@ function viewHoy(){
       <button class="btn sm ghost" data-act="skip" data-d="${d}" title="Marcar como descanso justificado">Justificar</button></div>`}).join('')}</div>`:'';
   const others=`<div class="card"><div class="head"><h2>Entrenar otra rutina</h2></div><div class="row wrap" style="margin-top:8px">
     ${S.routines.map(x=>`<button class="btn sm" data-act="start" data-r="${x.id}">${esc(x.name)}</button>`).join('')||'<span class="empty">Crea una rutina en la pestaña Rutinas.</span>'}</div></div>`;
-  const stale=S.sessions.length>=3&&(!S.lastBackup||(parse(t)-parse(S.lastBackup))/864e5>=14);
+  const stale=S.sessions.length>=3&&(!SY.last||Date.now()-SY.last>14*864e5)&&(!S.lastBackup||(parse(t)-parse(S.lastBackup))/864e5>=14);
   const nudge=stale?`<div class="card row between wrap" style="border-color:var(--warn)"><p class="small grow">Hace tiempo que no respaldas tus entrenos. Si borras los datos del navegador se pierden.</p><button class="btn sm" data-act="tab" data-t="mas">Ir a respaldo</button></div>`:'';
   return `<div class="narrow stack">
-    <div><p class="muted small">${DAYS_L[dow(t)]} ${parse(t).getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parse(t).getMonth()]}</p><h1>Entreno</h1>${SY.clave?`<p class="small muted syncState">${esc(syncText())}</p>`:''}</div>
+    <div><p class="muted small">${DAYS_L[dow(t)]} ${parse(t).getDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parse(t).getMonth()]}</p><h1>Entreno</h1><p class="small muted syncState" data-st="${syncSt()}">${esc(syncText())}</p></div>
     ${main}
     <div class="card"><div class="head"><h2>Esta semana</h2></div><div style="margin-top:8px">${weekStrip()}</div></div>
     ${pend}${others}${nudge}</div>`;
@@ -476,12 +557,13 @@ function weeklyTotals(n,m){
   return Array.from({length:n},(_,k)=>{const ws=addDays(cur,-7*(n-1-k));return {ws,v:sumRange(ws,addDays(ws,6),m),cur:k===n-1}});
 }
 const mFmt=(v,m)=>m==='volume'&&v>=10000?nf.format(Math.round(v/100)/10)+' t':nf.format(Math.round(v));
+const cnt=(v,m)=>`<span class="cnt" data-n="${v}"${m?` data-m="${m}"`:''}>${m?mFmt(v,m):nf.format(Math.round(v))}</span>`;
 function barsHtml(m){
   const w=weeklyTotals(8,m), max=Math.max(1,...w.map(x=>x.v));
   const prev=w.slice(0,-1).filter(x=>x.v>0), avg=prev.length?prev.reduce((t,x)=>t+x.v,0)/prev.length:0;
   const H=190-6-14-18-8; // alto útil aprox. de la columna
   return `<div class="plot"><div class="bars" role="img" aria-label="${METRICS[m].n} por semana, últimas 8 semanas">
-    ${w.map(x=>`<div class="bar ${x.cur?'cur':''}"><span class="val">${x.v?mFmt(x.v,m):'–'}</span><div class="col" style="height:${Math.max(2,x.v/max*H)}px"></div><span class="x">${fmtShort(x.ws)}${x.cur?'*':''}</span></div>`).join('')}
+    ${w.map((x,i)=>`<div class="bar ${x.cur?'cur':''}"><span class="val">${x.v?mFmt(x.v,m):'–'}</span><div class="col" style="--i:${i};height:${Math.max(2,x.v/max*H)}px"></div><span class="x">${fmtShort(x.ws)}${x.cur?'*':''}</span></div>`).join('')}
     ${avg?`<div class="avg" style="bottom:${18+5+avg/max*H}px"></div>`:''}</div></div>
     <p class="muted small" style="margin-top:8px">${avg?`<span class="warn">- - -</span> media de semanas anteriores: <b class="num">${mFmt(avg,m)}</b>. `:''}* semana en curso; cada barra empieza ese lunes.</p>`;
 }
@@ -495,7 +577,7 @@ function heatHtml(m){
     const v=byDay[d]||0, lv=v?(0.4+0.6*Math.min(1,v/max)).toFixed(2):1;
     const txt={done:'hecho',extra:'entreno extra',missed:'FALLADO',today:'hoy',upcoming:'pendiente',rest:'descanso justificado',off:'libre',fut:''}[st];
     const rr=routineFor(d);
-    cells.push(`<button class="cell ${st==='rest'?'':st} ${ui.sel===d?'sel':''}" style="--lv:${lv}" data-act="cell" data-d="${d}" aria-label="${fmtD(d)}: ${txt}">${st==='missed'?'✕':''}</button>`);
+    cells.push(`<button class="cell ${st==='rest'?'':st} ${ui.sel===d?'sel':''}" style="--lv:${lv};--i:${w}" data-act="cell" data-d="${d}" aria-label="${fmtD(d)}: ${txt}">${st==='missed'?'✕':''}</button>`);
   }
   const sel=ui.sel&&ui.sel<=today()?ui.sel:null;
   let detail='Toca un cuadro para ver el día.';
@@ -521,7 +603,7 @@ function missByDow(){
     if(st==='missed'){miss[dow(d)]++;plan[dow(d)]++}else if(st==='done'&&routineFor(d))plan[dow(d)]++}
   const max=Math.max(1,...miss);
   return `<div class="bars" style="height:120px">${DAYS.map((d,i)=>`<div class="bar"><span class="val ${miss[i]?'bad':''}">${plan[i]?miss[i]+'/'+plan[i]:'–'}</span>
-    <div class="col" style="height:${Math.max(2,miss[i]/max*60)}px;background:var(--bad);opacity:${miss[i]?1:.25}"></div><span class="x">${d}</span></div>`).join('')}</div>
+    <div class="col" style="--i:${i};height:${Math.max(2,miss[i]/max*60)}px;background:var(--bad);opacity:${miss[i]?1:.25}"></div><span class="x">${d}</span></div>`).join('')}</div>
     <p class="muted small" style="margin-top:6px">Fallados / programados, últimas 8 semanas.</p>`;
 }
 function prsHtml(){
@@ -552,12 +634,12 @@ function viewDash(){
     <div class="row between wrap"><h1>Dashboard</h1>
       <div class="seg" role="group" aria-label="Métrica">${Object.entries(METRICS).map(([k,v])=>`<button data-act="metric" data-m="${k}" aria-pressed="${m===k}">${v.n}</button>`).join('')}</div></div>
     <div class="tiles">
-      <div class="tile"><h2>Esta semana</h2><div class="v">${done}<span class="muted" style="font-size:1.1rem"> / ${planned}</span></div><div class="s">${missed?`<span class="bad">${missed} fallado${missed>1?'s':''}</span> · `:''}${pending} pendiente${pending===1?'':'s'}</div></div>
-      <div class="tile"><h2>Cumplimiento 30 d</h2><div class="v ${comp!==null&&comp<70?'bad':'good'}">${comp===null?'–':comp+'%'}</div><div class="s">${d30} hechos · ${m30} fallados</div></div>
-      <div class="tile"><h2>Racha</h2><div class="v">${sk}</div><div class="s">entrenos seguidos sin fallar</div></div>
-      <div class="tile"><h2>${METRICS[m].n} semana</h2><div class="v">${mFmt(cw,m)}<span class="muted" style="font-size:.9rem"> ${METRICS[m].u}</span></div><div class="s">${delta===null?'sin semana previa':`<span class="${delta>=0?'good':'bad'}">${delta>=0?'▲':'▼'} ${Math.abs(delta)}%</span> vs semana pasada (${mFmt(pw,m)})`}</div></div>
-      <div class="tile"><h2>Tiempo por entreno</h2><div class="v">${avgT?Math.round(avgT/60000):'–'}<span class="muted" style="font-size:.9rem"> min</span></div><div class="s">${avgE?`real · estimado ${Math.round(avgE/60)} min`:'real, promedio 30 d'}</div></div>
-      <div class="tile"><h2>Tiempo semana</h2><div class="v">${Math.round(wkT/60000)}<span class="muted" style="font-size:.9rem"> min</span></div><div class="s">${wkS.length} entreno${wkS.length===1?'':'s'}</div></div>
+      <div class="tile"><h2>Esta semana</h2><div class="v">${cnt(done)}<span class="muted" style="font-size:1.1rem"> / ${planned}</span></div><div class="s">${missed?`<span class="bad">${missed} fallado${missed>1?'s':''}</span> · `:''}${pending} pendiente${pending===1?'':'s'}</div></div>
+      <div class="tile"><h2>Cumplimiento 30 d</h2><div class="v ${comp!==null&&comp<70?'bad':'good'}">${comp===null?'–':cnt(comp)+'%'}</div><div class="s">${d30} hechos · ${m30} fallados</div></div>
+      <div class="tile"><h2>Racha</h2><div class="v">${cnt(sk)}</div><div class="s">entrenos seguidos sin fallar</div></div>
+      <div class="tile"><h2>${METRICS[m].n} semana</h2><div class="v">${cnt(cw,m)}<span class="muted" style="font-size:.9rem"> ${METRICS[m].u}</span></div><div class="s">${delta===null?'sin semana previa':`<span class="${delta>=0?'good':'bad'}">${delta>=0?'▲':'▼'} ${Math.abs(delta)}%</span> vs semana pasada (${mFmt(pw,m)})`}</div></div>
+      <div class="tile"><h2>Tiempo por entreno</h2><div class="v">${avgT?cnt(Math.round(avgT/60000)):'–'}<span class="muted" style="font-size:.9rem"> min</span></div><div class="s">${avgE?`real · estimado ${Math.round(avgE/60)} min`:'real, promedio 30 d'}</div></div>
+      <div class="tile"><h2>Tiempo semana</h2><div class="v">${cnt(Math.round(wkT/60000))}<span class="muted" style="font-size:.9rem"> min</span></div><div class="s">${wkS.length} entreno${wkS.length===1?'':'s'}</div></div>
     </div>
     <div class="grid2">
       <div class="card span2"><div class="head"><h2>Ritmo semanal — ${METRICS[m].n.toLowerCase()}</h2></div>${barsHtml(m)}</div>
@@ -615,16 +697,10 @@ function openEdit(r){
 const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['{}'],'a.json',{type:'application/json'})]}))}catch(e){return false}})();
 function viewMas(){
   const ss=[...S.sessions].sort((a,b)=>b.start-a.start).slice(0,40);
-  const nube=SY.clave?`<div class="card stack" style="border-color:var(--accent)"><h2>Nube</h2>
-      <p class="small syncState">${esc(syncText())}</p>
-      <p class="muted small">Tus rutinas y entrenos se guardan en la nube y se sincronizan solos (también sin señal: se suben cuando vuelve). Para usarla en otro celular o PC, abre la app ahí y conéctate con tu clave.</p>
-      <div class="row wrap"><button class="btn primary" data-act="sy-now">Sincronizar ahora</button><button class="btn" data-act="sy-show">Ver mi clave</button><button class="btn danger ghost" data-act="sy-off">Desconectar</button></div></div>`
-    :`<div class="card stack" style="border-color:var(--warn)"><h2>Nube</h2>
-      <p class="muted small">Guarda tus entrenos en la nube para no perderlos y usarlos desde cualquier celular o PC.</p>
-      <button class="btn primary" data-act="sy-new">Activar nube (clave nueva)</button>
-      <label class="field">¿Ya la activaste en otro dispositivo? Escribe tu clave<input type="text" id="syKey" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
-      <button class="btn" data-act="sy-join">Conectar con mi clave</button>
-      <p class="small bad syncState">${esc(syncText())}</p></div>`;
+  const nube=`<div class="card stack"><h2>Nube</h2>
+      <p class="small syncState" data-st="${syncSt()}">${esc(syncText())}</p>
+      <p class="muted small">Todo se guarda solo en la nube y se actualiza en segundos en cualquier celular o PC donde abras la app. Sin señal sigue funcionando y sube lo pendiente cuando vuelve.</p>
+      <div class="row wrap"><button class="btn" data-act="sy-now">Sincronizar ahora</button></div></div>`;
   return `<div class="stack"><h1>Más</h1><div class="grid2">
     ${nube}
     <div class="card stack"><h2>Ajustes</h2>
@@ -633,9 +709,9 @@ function viewMas(){
       <label class="field">Segundos por serie (para estimar la duración)<select data-change="setSec">${[30,40,50,60,75].map(v=>`<option value="${v}" ${S.settings.setSec===v?'selected':''}>${v} s</option>`).join('')}</select></label>
       <p class="muted small">Los días programados anteriores a esa fecha no cuentan como fallados. La estimación suma el tiempo por serie y los descansos de cada ejercicio.</p></div>
     <div class="card stack"><h2>Respaldo</h2>
-      <p class="muted small">Tus datos viven en este dispositivo. Exporta un respaldo de vez en cuando, o para pasarlos a otro teléfono.</p>
+      <p class="muted small">Ya están en la nube; esto es un respaldo extra en archivo, por si acaso.</p>
       <p class="small">${S.lastBackup?`Último respaldo: <b>${fmtD(S.lastBackup)}</b>`:'<span class="warn">Aún no has hecho ningún respaldo.</span>'}</p>
-      <div class="row wrap">${canShare?'<button class="btn primary" data-act="share">Compartir respaldo</button>':''}<button class="btn" data-act="export">Exportar JSON</button><button class="btn" data-act="import">Importar</button><button class="btn danger ghost" data-act="reset">Borrar todo</button></div></div>
+      <div class="row wrap">${canShare?'<button class="btn primary" data-act="share">Compartir respaldo</button>':''}<button class="btn" data-act="export">Exportar JSON</button><button class="btn" data-act="import">Importar</button><button class="btn ghost" data-act="reset">Volver a bajar de la nube</button></div></div>
     <div class="card span2"><div class="head"><h2>Historial</h2><span class="muted small">${S.sessions.length} entrenos</span></div>
       ${ss.length?ss.map(s=>`<div class="item"><div class="grow"><b>${esc(s.name)}</b> <span class="muted small">${fmtD(s.date)}${s.coversDate?' · recupera '+fmtShort(s.coversDate):''}</span>
         <div class="muted small num">${fmtN(mOf(s,'volume'))} kg · ${mOf(s,'sets')} series · ${mOf(s,'reps')} reps<br>Tiempo real ${dur(s.end-s.start)}${s.restMs?` (descanso ${dur(s.restMs)})`:''}${s.est?` · estimado ${fmtMin(s.est)}`:''}</div></div>
@@ -657,41 +733,69 @@ function viewWorkout(){
     <div class="wk-top"><button class="btn sm" data-act="wk-back" aria-label="Volver al inicio (el entrenamiento sigue en curso)">←</button>
       <div class="title"><b>${esc(A.name)}</b><span class="muted small num" id="elapsed">${dur(Date.now()-A.start)}</span> <span class="muted small">· ${nDone}/${ex.length} ejercicios${A.est?` · est. ${fmtMin(A.est)}`:''}</span></div>
       <button class="btn sm primary" data-act="wk-finish">Terminar</button></div>
-    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${dn}"><i style="width:${tot?dn/tot*100:0}%"></i></div>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${dn}"><i style="--from:${ui.prog??0}%;width:${(ui.prog=tot?dn/tot*100:0)}%"></i></div>
     ${all?`<div class="done-banner"><h3>¡Rutina completa! 💪</h3><p class="muted small" style="margin:4px 0 12px">${fmtN(mOf({exercises:ex},'volume'))} kg de volumen · ${dn} series</p><button class="btn primary block" data-act="wk-finish">Guardar y terminar</button></div>`:''}
     <div class="stack" style="gap:10px">${list}</div></div>
-    ${resting?`<div class="restbar" role="timer"><div class="in"><div><div class="muted small">Descanso</div><div class="t" id="restTime">${mmss(Math.ceil((A.restEnd-Date.now())/1000))}</div></div>
+    ${resting?`<div class="restbar ${ui.restWas?'':'fresh'}" role="timer"><div class="in"><div><div class="muted small">Descanso</div><div class="t" id="restTime">${mmss(Math.ceil((A.restEnd-Date.now())/1000))}</div></div>
       <span class="grow"></span><button class="btn sm" data-act="rest-add">+15 s</button><button class="btn sm primary" data-act="rest-skip">Saltar</button></div><div class="p"><i id="restFill"></i></div></div>`:''}`;
 }
 function curCard(e,i){
   const n=Math.max(e.tSets,e.sets.length), no=e.sets.length+1;
-  const dots=Array.from({length:n},(_,k)=>`<span class="dot ${k<e.sets.length?'on':k===e.sets.length&&!e.done?'now':''}"></span>`).join('');
-  const chips=e.sets.length?`<div class="chips">${e.sets.map((s,k)=>`<span class="chip">${k+1}: ${s.reps} × ${fmtW(s.weight)}</span>`).join('')}</div>`:'';
+  const fr=k=>ui.fresh&&k===e.sets.length-1?' fresh':'';
+  const dots=Array.from({length:n},(_,k)=>`<span class="dot ${k<e.sets.length?'on':k===e.sets.length&&!e.done?'now':''}${fr(k)}"></span>`).join('');
+  const chips=e.sets.length?`<div class="chips">${e.sets.map((s,k)=>`<span class="chip${fr(k)}">${k+1}: ${s.reps} × ${fmtW(s.weight)}</span>`).join('')}</div>`:'';
   let body;
   if(e.done){
     body=`<div class="done-banner" style="margin-top:12px"><b>✓ Ejercicio completo</b></div>
       <div class="row wrap" style="margin-top:10px"><button class="btn sm" data-act="undo">Deshacer última serie</button><button class="btn sm" data-act="extra">+ Serie extra</button><button class="btn sm primary" data-act="next">Siguiente →</button></div>`;
   }else{
     body=`<div class="counter" aria-label="Repeticiones hechas">
-        <div class="big" aria-live="polite">${e.draft}<small>repeticiones · objetivo ${repLbl(e.tReps,e.tMax)}<br>ajusta con − / + si hiciste otras</small></div>
+        <div class="big ${ui.bump?'bump-'+ui.bump:''}" aria-live="polite"><span class="n">${e.draft}</span><small>repeticiones · objetivo ${repLbl(e.tReps,e.tMax)}<br>ajusta con − / + si hiciste otras</small></div>
         <button class="btn" data-act="rep-" aria-label="Una repetición menos">−</button>
         <button class="btn plus" data-act="rep+" aria-label="Una repetición más">+</button></div>
       <div class="wrow"><button class="btn" data-act="w-" aria-label="Bajar peso">−</button><div class="w">${fmtN(e.weight)} kg</div><button class="btn" data-act="w+" aria-label="Subir peso">+</button></div>
       <button class="btn primary block" data-act="setdone" style="min-height:60px;margin-top:14px;font-size:1.1rem" ${e.draft<1?'disabled':''}>✓ Terminar serie ${no}${no<=e.tSets?` de ${e.tSets}`:' (extra)'}</button>
       <div class="row wrap" style="margin-top:10px">${e.sets.length?'<button class="btn sm ghost" data-act="undo">Deshacer serie</button>':''}<span class="grow"></span><button class="btn sm ghost" data-act="exdone">${e.sets.length?'Dar por hecho':'Saltar ejercicio'}</button></div>`;
   }
-  return `<div class="excur" id="cur"><div class="row between"><div><h3 style="font-size:1.25rem">${esc(e.name)}</h3><p class="muted small">${esc(e.muscle)} · ${e.tSets} × ${repLbl(e.tReps,e.tMax)}</p></div><span class="pill">${i+1}/${A.exercises.length}</span></div>
+  return `<div class="excur ${ui.lastCur!==i?'fresh':''}" id="cur"><div class="row between"><div><h3 style="font-size:1.25rem">${esc(e.name)}</h3><p class="muted small">${esc(e.muscle)} · ${e.tSets} × ${repLbl(e.tReps,e.tMax)}</p></div><span class="pill">${i+1}/${A.exercises.length}</span></div>
     <div class="dots" aria-label="Series">${dots}</div><p class="muted small">${esc(lastHint(e.name))}</p>${chips}${body}</div>`;
 }
 
 /* ---------- render ---------- */
 let lastView='';
-function render(keepScroll){
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TABS=['hoy','dash','rut','mas'];
+function render(keepScroll,anim){
   const y=scrollY, app=$('#app'), nav=$('#nav');
-  const view=ui.workout&&A?'wk':ui.tab;
+  const view=ui.workout&&A?'wk':ui.tab, fresh=anim||view!==lastView;
+  app.classList.toggle('enter',fresh); // animaciones de entrada solo al cambiar de pantalla, no en cada refresco
   if(view==='wk'){app.innerHTML=viewWorkout();nav.hidden=true;wakeLock(true)}
   else{ui.workout=false;app.innerHTML={hoy:viewHoy,dash:viewDash,rut:viewRut,mas:viewMas}[ui.tab]();nav.hidden=false;nav.innerHTML=navHtml();wakeLock(false)}
   scrollTo(0,keepScroll&&view===lastView?y:0);lastView=view;tick();
+  if(fresh)countUp();
+  ui.bump=null;ui.fresh=false;
+  if(view==='wk'){ui.lastCur=A.cur;ui.restWas=A.restEnd>Date.now()}else{ui.lastCur=-1;ui.restWas=false;ui.prog=undefined}
+}
+function go(t){ // cambio de pestaña con deslizamiento (View Transitions; sin soporte cambia directo)
+  if(t===ui.tab&&!ui.workout){scrollTo({top:0,behavior:'smooth'});return}
+  const from=TABS.indexOf(ui.workout?'hoy':ui.tab),to=TABS.indexOf(t);ui.tab=t;
+  if(!document.startViewTransition||reduced()){render();return}
+  const h=document.documentElement;h.dataset.dir=to>=from?'fwd':'back';
+  document.startViewTransition(()=>render()).finished.finally(()=>{delete h.dataset.dir});
+}
+function countUp(){
+  if(reduced())return;
+  document.querySelectorAll('#app .cnt').forEach(el=>{const n=+el.dataset.n,m=el.dataset.m;if(!n)return;const t0=performance.now(),D=900;
+    const f=t=>{const p=Math.min(1,(t-t0)/D),v=n*(1-Math.pow(1-p,3));el.textContent=m?mFmt(v,m):nf.format(Math.round(v));if(p<1&&el.isConnected)requestAnimationFrame(f)};
+    el.textContent=m?mFmt(0,m):'0';requestAnimationFrame(f)});
+}
+function confetti(){
+  if(reduced())return;
+  const c=document.createElement('div');c.className='confetti';c.setAttribute('aria-hidden','true');
+  const cols=['var(--accent)','var(--accent2)','var(--warn)','#f472b6','#a78bfa'];
+  for(let i=0;i<70;i++){const p=document.createElement('i');
+    p.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};--x:${Math.round((Math.random()-.5)*160)}px;--r:${Math.round(Math.random()*900-450)}deg;--d:${(1.6+Math.random()*1.4).toFixed(2)}s;animation-delay:${(Math.random()*.4).toFixed(2)}s`;c.append(p)}
+  document.body.append(c);setTimeout(()=>c.remove(),3800);
 }
 function tick(){
   if(!A)return;
@@ -699,7 +803,7 @@ function tick(){
   if(A.restEnd){
     const left=A.restEnd-Date.now();
     if(left<=0){endRest();saveActive();alarm();if(ui.workout)render(true)}
-    else{const r=$('#restTime');if(r)r.textContent=mmss(Math.ceil(left/1000));const f=$('#restFill');if(f)f.style.width=Math.min(100,left/(A.restTotal*1000)*100)+'%'}
+    else{const r=$('#restTime');if(r){r.textContent=mmss(Math.ceil(left/1000));r.classList.toggle('hurry',left<=5000)}const f=$('#restFill');if(f)f.style.width=Math.min(100,left/(A.restTotal*1000)*100)+'%'}
   }
 }
 setInterval(tick,250);
@@ -736,7 +840,7 @@ async function finishWorkout(){
     est:A.est||0,restMs:A.restMs||0,
     exercises:A.exercises.filter(e=>e.sets.length).map(e=>({name:e.name,muscle:e.muscle,sets:e.sets}))};
   S.sessions.push(rec);if(rec.coversDate)delete S.skips[rec.coversDate];
-  save();A=null;saveActive();ui.workout=false;ui.tab='hoy';render();
+  save();A=null;saveActive();ui.workout=false;ui.tab='hoy';render();confetti();buzz([40,60,40]);
   const tot=rec.end-rec.start;
   await info(`¡Entrenamiento guardado!\n\nTiempo real: ${dur(tot)}${rec.est?` (estimado ${fmtMin(rec.est)})`:''}\nDescanso: ${dur(rec.restMs)} · Trabajo: ${dur(Math.max(0,tot-rec.restMs))}\n${mOf(rec,'sets')} series · ${mOf(rec,'reps')} reps · ${fmtN(mOf(rec,'volume'))} kg`);
 }
@@ -750,20 +854,20 @@ document.addEventListener('click',async ev=>{
   audioInit();
   const cur=A&&A.exercises[A.cur];
   switch(a){
-    case 'tab':ui.tab=d.t;render();break;
+    case 'tab':go(d.t);break;
     case 'start':startWorkout(d.r,d.c);break;
     case 'wk-open':ui.workout=true;render();break;
     case 'wk-back':ui.workout=false;ui.tab='hoy';render();break;
     case 'wk-finish':await finishWorkout();break;
     case 'sel':A.cur=+d.i;saveActive();ui.scrollCur=true;render();break;
-    case 'rep+':cur.draft++;buzz(12);saveActive();render(true);break;
-    case 'rep-':cur.draft=Math.max(0,cur.draft-1);buzz(8);saveActive();render(true);break;
+    case 'rep+':cur.draft++;ui.bump='up';buzz(12);saveActive();render(true);break;
+    case 'rep-':cur.draft=Math.max(0,cur.draft-1);ui.bump='down';buzz(8);saveActive();render(true);break;
     case 'rep=':cur.draft=cur.tMax;saveActive();render(true);break;
     case 'w+':cur.weight=Math.round((cur.weight+S.settings.step)*100)/100;saveActive();render(true);break;
     case 'w-':cur.weight=Math.max(0,Math.round((cur.weight-S.settings.step)*100)/100);saveActive();render(true);break;
     case 'setdone':
       if(cur.draft<1)break;
-      cur.sets.push({reps:cur.draft,weight:cur.weight});cur.draft=cur.tMax;buzz(45);
+      cur.sets.push({reps:cur.draft,weight:cur.weight});cur.draft=cur.tMax;buzz(45);ui.fresh=true;
       if(cur.sets.length>=cur.tSets){cur.done=true;startRest(cur);if(A.exercises.some(x=>!x.done))goNext()}
       else startRest(cur);
       saveActive();render(true);if(ui.scrollCur){ui.scrollCur=false;$('#cur')?.scrollIntoView({block:'start',behavior:'smooth'})}break;
@@ -774,8 +878,8 @@ document.addEventListener('click',async ev=>{
     case 'rest-add':A.restEnd+=15000;A.restTotal+=15;saveActive();render(true);break;
     case 'rest-skip':endRest();saveActive();render(true);break;
     case 'skip':S.skips[d.d]=true;save();render(true);toast('Marcado como descanso justificado');break;
-    case 'metric':S.settings.metric=d.m;save();render(true);break;
-    case 'range':ui.range=+d.r;render(true);break;
+    case 'metric':S.settings.metric=d.m;save();render(true,true);break;
+    case 'range':ui.range=+d.r;render(true,true);break;
     case 'cell':ui.sel=ui.sel===d.d?null:d.d;render(true);break;
     case 'r-new':openEdit({isNew:true,id:uid(),name:'',days:[],exercises:[{id:uid(),name:'',muscle:'Otro',sets:2,reps:10,repsMax:12,weight:0,rest:60}]});break;
     case 'r-edit':openEdit({...clone(S.routines.find(r=>r.id===d.r)),days:DAYS.map((_,i)=>i).filter(i=>S.schedule[i]===d.r)});break;
@@ -810,22 +914,11 @@ document.addEventListener('click',async ev=>{
       try{await navigator.share({files:[f],title:'Respaldo Entreno'});toast('Respaldo compartido')}catch(e){if(e.name!=='AbortError')toast('No pude compartir; usa Exportar')}
       render(true);break}
     case 'import':$('#imp').click();break;
-    case 'reset':if(await ask('Se borrarán rutinas, historial y ajustes de ESTE dispositivo. La nube no se toca: se desconecta y puedes volver a conectarte con tu clave. ¿Seguro?','Borrar todo')){SY={h:{}};saveSync();S=seed();A=null;saveActive();save();render()}break;
-    case 'sy-new':{
-      const k=genKey();try{await navigator.clipboard.writeText(k)}catch(e){}
-      SY={clave:k,h:{},desde:null};b.disabled=true;
-      if(await sync(true)){render(true);await info(`Nube activada ✓\n\nTu clave es:\n${k}\n\nGuárdala (intenté copiarla al portapapeles). La necesitas para conectar otro celular o PC; si la pierdes no se puede recuperar.`)}
-      else{const e=SY.err;SY={h:{},err:e};saveSync();render(true)}
-      break}
-    case 'sy-join':{
-      const k=($('#syKey').value||'').replace(/\s+/g,'').toUpperCase();if(k.length<12){toast('Escribe la clave completa');break}
-      SY={clave:k,h:{},desde:null};b.disabled=true;
-      if(await sync(false)){render(true);toast('Conectado: tus datos se trajeron de la nube')}
-      else{const e=SY.err;SY={h:{},err:e};saveSync();render(true)}
-      break}
-    case 'sy-now':await sync();break;
-    case 'sy-show':try{await navigator.clipboard.writeText(SY.clave)}catch(e){}await info(`Tu clave de sincronización:\n${SY.clave}\n\n(intenté copiarla al portapapeles)`);break;
-    case 'sy-off':if(await ask('¿Desconectar la nube en este dispositivo? Tus datos quedan en la nube y aquí; para volver a conectar necesitas tu clave.','Desconectar')){SY={h:{}};saveSync();render(true)}break;
+    case 'reset':if(await ask('Se descartan los datos de ESTE dispositivo y se vuelven a bajar de la nube (lo que no se haya subido se pierde). ¿Seguro?','Volver a bajar')){
+      if(!navigator.onLine){toast('Necesitas internet para esto');break}
+      SY={clave:CUENTA,h:{},desde:null};saveSync();S=seed();A=null;saveActive();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+      await sync();render();toast(SY.err?SY.err:'Datos bajados de la nube')}break;
+    case 'sy-now':await sync();toast(SY.err?SY.err:'Sincronizado');break;
   }
 });
 document.addEventListener('change',ev=>{
